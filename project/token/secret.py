@@ -6,7 +6,6 @@ import os
 
 load_dotenv()
 
-load_dotenv()
 
 # Строковые переменные из .env
 SECRET_KEY = os.getenv("SECRET_KEY")

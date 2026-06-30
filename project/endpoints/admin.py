@@ -37,7 +37,6 @@ def change_role(data_user_id: int, data_role_new = UR ,current_user: tuple = Dep
 def del_user_post(data_user_id_post = int, current_user: tuple = Depends(admin)):
     user_id, user_email, user_role = current_user
     want_del_post = s.query(Post).filter(Post.user_id == data_user_id_post).first()
-    print(want_del_post)
     if not want_del_post:
         raise HTTPException(status_code = 404, detail = "Такого пользователя не существует")
     s.delete(want_del_post)

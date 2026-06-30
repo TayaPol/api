@@ -27,6 +27,8 @@ def auth(data: U, response: Response):
         s.commit()
         token = create_access_token(data={"sub":users.user_id, "email": users.email, "role": users.role})
         token_r = create_refresh_token(data={"sub": users.user_id, "email": users.email, "role": users.role})
+        response.set_cookie(key="access_token", value=token)
+        response.set_cookie(key="refresh_token", value=token_r)
         return {"access_token": token, "refresh_token": token_r, "token_type": "bearer"}
 
 
@@ -56,7 +58,7 @@ def update_access_token(credentials: HTTPAuthorizationCredentials =Depends(secur
     token_r = credentials.credentials
     try:
         payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
-    except jwt.ExpiredSignatureError or jwt.InvalidTokenError:
+    except (jwt.ExpiredSignatureError, jwt.InvalidTokenError):
         raise HTTPException(status_code = 401, detail = "Токен недействительный")
     user_id: str = payload.get("sub")
     user_email: str = payload.get("email")
