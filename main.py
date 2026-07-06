@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+import uvicorn
 from fastapi.responses import FileResponse
 from project.endpoints.admin import router as admin_router
 from project.endpoints.auth import router as auth_router
@@ -8,6 +9,7 @@ from project.endpoints.socket import router as chat_router
 from project.dbforapi import Base, engine
 from project.log_config import logger
 from contextlib import asynccontextmanager
+from project.middleware_log import LoggingMiddleware
 
 
 @asynccontextmanager
@@ -45,8 +47,9 @@ def look_post():
 def chat_page():
     return FileResponse("project/templates/index3.html")
 
+# Для каждого входящего запроса сначала выполняй код из класса LoggingMiddleware
+app.add_middleware(LoggingMiddleware)
 
 
 if __name__ == "__main__":
-    import uvicorn
     uvicorn.run("main:app", reload=True)

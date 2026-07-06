@@ -21,7 +21,7 @@ def del_user(data_del: int, current_user: tuple = Depends(admin)):
 
 # админский эндпоинт смена роли"
 @router.post("/role_change", tags=["Админка"])
-def change_role(data_user_id: int, data_role_new = UR ,current_user: tuple = Depends(admin)):
+def change_role(data_user_id: int, data_role_new: UR ,current_user: tuple = Depends(admin)):
     user_id, user_email, user_role = current_user
     id_user_change = s.query(Person).filter(Person.user_id == data_user_id).first()
     if not id_user_change:
@@ -34,7 +34,7 @@ def change_role(data_user_id: int, data_role_new = UR ,current_user: tuple = Dep
 
 # админский эндпоинт удаления постов
 @router.delete("/post_user", tags=["Админка"])
-def del_user_post(data_user_id_post = int, current_user: tuple = Depends(admin)):
+def del_user_post(data_user_id_post: int, current_user: tuple = Depends(admin)):
     user_id, user_email, user_role = current_user
     want_del_post = s.query(Post).filter(Post.user_id == data_user_id_post).first()
     if not want_del_post:
