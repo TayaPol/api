@@ -10,6 +10,8 @@ from project.dbforapi import Base, engine
 from project.log_config import logger
 from contextlib import asynccontextmanager
 from project.middleware_log import LoggingMiddleware
+from project.geo_middleware import CountryBlockMiddleware
+from project.rate_limit_middleware import RateLimitMiddleware
 
 
 @asynccontextmanager
@@ -23,8 +25,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
-# Создание таблиц в базе данных (если ещё не созданы)
-Base.metadata.create_all(bind=engine)
+# Base.metadata.create_all(bind=engine)
 
 # Подключение всех роутеров
 app.include_router(admin_router)
@@ -49,6 +50,8 @@ def chat_page():
 
 # Для каждого входящего запроса сначала выполняй код из класса LoggingMiddleware
 app.add_middleware(LoggingMiddleware)
+app.add_middleware(RateLimitMiddleware)
+app.add_middleware(CountryBlockMiddleware)
 
 
 if __name__ == "__main__":
