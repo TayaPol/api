@@ -42,11 +42,4 @@ class BlockedIP(Base):
 Session = sessionmaker(bind=engine)
 s = Session()
 
-def get_db():
-    db = Session()
-    try:
-        yield db
-    finally:
-        db.close()
-
 

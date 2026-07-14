@@ -6,25 +6,25 @@ import jwt
 from project.token.secret import SECRET_KEY, ALGORITHM
 from fastapi.security import HTTPAuthorizationCredentials
 from project.schemas import U
-from project.dbforapi import s, Person
-
-
+from project.dbforapi import Person
+from project.token.verify import get_db
+from sqlalchemy.orm import Session
 
 
 router = APIRouter(prefix="/auth", tags=["Вход в систему"])
 
 # регистрация пользователя
 @router.post("/auth", tags=["Вход в систему"])
-def auth(data: U, response: Response):
-    entrance_user = s.query(Person).filter(Person.email == data.email).first()
+def auth(data: U, response: Response, db: Session = Depends(get_db)):
+    entrance_user = db.query(Person).filter(Person.email == data.email).first()
     if entrance_user:
         logger.warning(f"Пользователю отказано в регистрации")
         raise HTTPException(status_code = 400, detail="Такой пользователь уже существует")
     else:
         hashed_password = pwd_context.hash(data.password)
         users = Person(email=data.email, password=hashed_password)
-        s.add(users)
-        s.commit()
+        db.add(users)
+        db.commit()
         token = create_access_token(data={"sub":users.user_id, "email": users.email, "role": users.role})
         token_r = create_refresh_token(data={"sub": users.user_id, "email": users.email, "role": users.role})
         response.set_cookie(key="access_token", value=token)
@@ -35,8 +35,8 @@ def auth(data: U, response: Response):
 
 # вход пользователя
 @router.post("/entrance", tags=["Вход в систему"])
-def entrance(data: U       , response: Response):
-    entrance_user = s.query(Person).filter(Person.email == data.email).first()
+def entrance(data: U       , response: Response, db: Session = Depends(get_db)):
+    entrance_user = db.query(Person).filter(Person.email == data.email).first()
     if not entrance_user:
         logger.warning(f"Пользователь не смог войти в аккаунт, тк почты нет в БД")
         raise HTTPException(status_code=401, detail="Такого пользователя не существует или почта введена неверно!")
@@ -54,7 +54,7 @@ def entrance(data: U       , response: Response):
 
 # создаем эндпоинт для обновления аксес токена с помощью рефреш токена
 @router.post("/update_token", tags=["Вход в систему"])
-def update_access_token(credentials: HTTPAuthorizationCredentials =Depends(security)):
+def update_access_token(credentials: HTTPAuthorizationCredentials =Depends(security), db: Session = Depends(get_db)):
     token_r = credentials.credentials
     try:
         payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
@@ -62,7 +62,7 @@ def update_access_token(credentials: HTTPAuthorizationCredentials =Depends(secur
         raise HTTPException(status_code = 401, detail = "Токен недействительный")
     user_id: str = payload.get("sub")
     user_email: str = payload.get("email")
-    user_for_db = s.query(Person).filter(Person.user_id == user_id).first()
+    user_for_db = db.query(Person).filter(Person.user_id == user_id).first()
     if user_for_db is None:
         raise HTTPException(status_code=401, detail = "Такого пользователя нет")
     else:

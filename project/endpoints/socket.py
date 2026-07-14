@@ -3,7 +3,7 @@ from typing import List
 import jwt
 from project.token.secret import SECRET_KEY, ALGORITHM
 from project.CRUD import save_message, get_last_message
-
+from project.dbforapi import Session
 
 router = APIRouter(tags=["Страница"])
 
@@ -37,19 +37,25 @@ manager = ConnectionManager()
 @router.websocket("/ws/chat")
 async def websocket_endpoint(websocket: WebSocket):
     await manager.connect(websocket)
-    token = websocket.headers.get("cookie").split("access_token=")[-1].split(";")[0]
-    payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-    user_email = payload.get("email")
-    history = get_last_message(50)
-    for msg in history:
-        await websocket.send_text(f"{msg.sender_email}: {msg.content}")
+
+    # Создаём локальную сессию для этого WebSocket
+    db = Session()
     try:
-        # Ожидаем сообщения от клиента
+        token = websocket.headers.get("cookie").split("access_token=")[-1].split(";")[0]
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_email = payload.get("email")
+
+        # Передаём сессию в функции
+        history = get_last_message(50, db)
+        for msg in history:
+            await websocket.send_text(f"{msg.sender_email}: {msg.content}")
+
         while True:
-            data = await websocket.receive_text()  # Получаем текстовое сообщение от пользователя
-            save_message(sender_email=user_email, content=data)
-            await manager.broadcast(f"{user_email}: {data}")  # Рассылаем сообщение всем подключенным
+            data = await websocket.receive_text()
+            save_message(sender_email=user_email, content=data, db=db)
+            await manager.broadcast(f"{user_email}: {data}")
     except WebSocketDisconnect:
-        # Обрабатываем отключение клиента
         manager.disconnect(websocket)
         await manager.broadcast(f"Пользователь {user_email} покинул чат.")
+    finally:
+        db.close()  # закрываем сессию

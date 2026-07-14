@@ -3,9 +3,15 @@ from fastapi.security import HTTPAuthorizationCredentials
 import jwt
 from project.token.secret import SECRET_KEY, ALGORITHM, security
 from project.log_config import logger
+from project.dbforapi import Session
 
 
-
+def get_db():
+    db = Session()
+    try:
+        yield db
+    finally:
+        db.close()
 
 # проверяет действительность токена
 def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)):
