@@ -46,7 +46,7 @@ async def websocket_endpoint(websocket: WebSocket):
         user_email = payload.get("email")
 
         # Передаём сессию в функции
-        history = get_last_message(50, db)
+        history = get_last_message(db, 50)
         for msg in history:
             await websocket.send_text(f"{msg.sender_email}: {msg.content}")
 

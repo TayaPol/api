@@ -5,8 +5,8 @@ from sqlalchemy.orm import Session
 
 
 
-def get_last_message(limit: int = 50):
-    return s.query(Message).order_by(Message.time_send.asc()).limit(limit).all()
+def get_last_message(db: Session, limit: int = 50):
+    return db.query(Message).order_by(Message.time_send.asc()).limit(limit).all()
 
 # функция для просмотра всех постов
 def get_post(db: Session):
